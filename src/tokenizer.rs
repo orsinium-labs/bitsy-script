@@ -35,6 +35,14 @@ pub enum Tag {
     Say(Expr),
     /// Say a random phrase from the list.
     Shuffle(Vec<Expr>),
+    /// Cycle through phrases on each new interaction.
+    ///
+    /// The number is the expression hash that can be used to store the cycle state.
+    Cycle(Vec<Expr>, u32),
+    /// Go through phrases on each new interaction stopping at the last one.
+    ///
+    /// The number is the expression hash that can be used to store the sequence state.
+    Sequence(Vec<Expr>, u32),
     /// Draw tile.
     DrwT(ID),
     /// Draw sprite.
@@ -201,6 +209,8 @@ fn parse_tag_with_args(name: &str, args: &str) -> Tag {
         },
         "say" | "print" => Tag::Say(parse_expr(args)),
         "shuffle\n" => Tag::Shuffle(parse_list(args)),
+        "cycle\n" => Tag::Cycle(parse_list(args), hash_string(args)),
+        "sequence\n" => Tag::Sequence(parse_list(args), hash_string(args)),
         "drwt" | "printTile" => Tag::DrwT(unquote(args).to_string()),
         "drws" | "printSprite" => Tag::DrwS(unquote(args).to_string()),
         "drwi" | "printItem" => Tag::DrwI(unquote(args).to_string()),
@@ -410,4 +420,30 @@ fn unquote(v: &str) -> &str {
     } else {
         v
     }
+}
+
+/// Calculate fast non-cryptographic hash of the given string.
+fn hash_string(s: &str) -> u32 {
+    hash_bytes(s.as_bytes())
+}
+
+/// Calculate fast non-cryptographic hash of the given byte sequence.
+///
+/// Uses [joaat] algorithm under the hood.
+///
+/// [joaat]: https://en.wikipedia.org/wiki/Jenkins_hash_function
+fn hash_bytes(bytes: &[u8]) -> u32 {
+    let mut hash: u32 = 0;
+    for byte in bytes {
+        hash = hash.wrapping_add(u32::from(*byte));
+        hash = hash.wrapping_add(hash << 10);
+        hash ^= hash >> 6;
+    }
+    hash = hash.wrapping_add(hash << 3);
+    hash ^= hash >> 11;
+    hash = hash.wrapping_add(hash << 15);
+    if hash == 0 {
+        hash = 1
+    }
+    hash
 }

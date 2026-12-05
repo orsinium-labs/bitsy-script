@@ -30,7 +30,7 @@ pub fn interpret<T>(tokens: &mut T, state: &mut State) -> Option<Word>
 where
     T: Iterator<Item = Token>,
 {
-    for token in tokens.by_ref() {
+    for token in tokens {
         let maybe_word = match token {
             Token::OpenTag(tag) => handle_open_tag(tag, state),
             Token::CloseTag(tag) => handle_close_tag(tag, state),
@@ -64,6 +64,40 @@ fn handle_open_tag(tag: Tag, state: &mut State) -> Option<Word> {
         }
         Tag::Shuffle(exprs) => {
             let idx = get_random(state) as usize % exprs.len();
+            let expr = exprs[idx].clone();
+            let val = eval_expr(expr, state);
+            let s = val_to_string(&val);
+            return Some(Word::Text(s, state.effect));
+        }
+        Tag::Cycle(exprs, hash) => {
+            let idx = if let Some(idx) = state.lists.get_mut(&hash) {
+                let old_idx = *idx;
+                *idx = (old_idx + 1) % exprs.len() as u8;
+                old_idx as usize
+            } else {
+                if exprs.len() > 1 {
+                    state.lists.insert(hash, 1);
+                }
+                0
+            };
+            let expr = exprs[idx].clone();
+            let val = eval_expr(expr, state);
+            let s = val_to_string(&val);
+            return Some(Word::Text(s, state.effect));
+        }
+        Tag::Sequence(exprs, hash) => {
+            let idx = if let Some(idx) = state.lists.get_mut(&hash) {
+                let old_idx = *idx;
+                if old_idx + 1 < exprs.len() as u8 {
+                    *idx = old_idx + 1;
+                }
+                old_idx as usize
+            } else {
+                if exprs.len() > 1 {
+                    state.lists.insert(hash, 1);
+                }
+                0
+            };
             let expr = exprs[idx].clone();
             let val = eval_expr(expr, state);
             let s = val_to_string(&val);

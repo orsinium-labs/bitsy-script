@@ -1,5 +1,6 @@
 use crate::*;
 use alloc::string::String;
+use hashbrown::HashMap;
 
 type ID = String;
 
@@ -14,6 +15,10 @@ pub struct State {
 
     pub inventory: Inventory,
     pub vars: Vars,
+    /// State of progression through lists ("cycle" and "sequence" tags).
+    ///
+    /// Keys are hashes, values are the next item in the list to be selected.
+    pub lists: HashMap<u32, u8>,
     pub effect: TextEffect,
     pub seed: u32,
 }

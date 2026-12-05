@@ -25,6 +25,22 @@ fn test_interpreter() {
     let (words, _) = run("{say 6 - 9}");
     let exp = vec![Word::Text("-3".to_string(), TextEffect::None)];
     assert_eq!(words, exp);
+
+    let given = r#"{cycle
+      - one
+      - two
+    }"#;
+    let (words, _) = run(given);
+    let exp = vec![Word::Text("one".to_string(), TextEffect::None)];
+    assert_eq!(words, exp);
+
+    let given = r#"{sequence
+      - one
+      - two
+    }"#;
+    let (words, _) = run(given);
+    let exp = vec![Word::Text("one".to_string(), TextEffect::None)];
+    assert_eq!(words, exp);
 }
 
 fn run(t: &str) -> (Vec<Word>, State) {
