@@ -11,4 +11,4 @@ categories = ["no-std"]
 
 
 [dependencies]
-hashbrown = "0.16.1"
+hashbrown = "0.17.2"
