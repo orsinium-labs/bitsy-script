@@ -62,6 +62,13 @@ fn handle_open_tag(tag: Tag, state: &mut State) -> Option<Word> {
             let s = val_to_string(&val);
             return Some(Word::Text(s, state.effect));
         }
+        Tag::Shuffle(exprs) => {
+            let idx = get_random(state) as usize % exprs.len();
+            let expr = exprs[idx].clone();
+            let val = eval_expr(expr, state);
+            let s = val_to_string(&val);
+            return Some(Word::Text(s, state.effect));
+        }
         Tag::DrwT(id) => return Some(Word::Tile(id)),
         Tag::DrwS(id) => return Some(Word::Sprite(id)),
         Tag::DrwI(id) => return Some(Word::Item(id)),
@@ -202,4 +209,16 @@ fn val_to_string(val: &Val) -> String {
         Val::S(s) => s.to_string(),
         Val::F(f) => format!("{f}"),
     }
+}
+
+fn get_random(state: &mut State) -> u32 {
+    let mut x = state.seed;
+    if x == 0 {
+        x = 1;
+    }
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    state.seed = x;
+    x
 }

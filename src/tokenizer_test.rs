@@ -118,6 +118,28 @@ fn test_tokenizer_assignment() {
     check("{say -4+5}", vec![OpenTag(Say(expr))]);
 }
 
+#[test]
+fn test_tokenizer_list() {
+    use Tag::*;
+    use Token::*;
+
+    let v1 = SimpleExpr::Val(Val::S("I'm going to kill you".to_string()));
+    let v2 = SimpleExpr::Val(Val::S("I don't like to talk".to_string()));
+    let v3 = SimpleExpr::Val(Val::S("Stop".to_string()));
+    check(
+        r#"{shuffle
+          - I'm going to kill you
+          - I don't like to talk
+          - Stop
+        }"#,
+        vec![OpenTag(Shuffle(vec![
+            Expr::SimpleExpr(v1),
+            Expr::SimpleExpr(v2),
+            Expr::SimpleExpr(v3),
+        ]))],
+    );
+}
+
 fn w(w: &str) -> Token {
     Token::Word(w.to_string())
 }

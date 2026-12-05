@@ -1,6 +1,7 @@
 use crate::Val;
 use alloc::string::String;
 use alloc::string::ToString;
+use alloc::vec::Vec;
 use core::str::Chars;
 
 pub type ID = String;
@@ -32,6 +33,8 @@ pub enum Tag {
     End,
     /// Print the result of expression.
     Say(Expr),
+    /// Say a random phrase from the list.
+    Shuffle(Vec<Expr>),
     /// Draw tile.
     DrwT(ID),
     /// Draw sprite.
@@ -115,7 +118,10 @@ impl<'a> Iterator for Tokenizer<'a> {
             word.push(ch);
             match ch {
                 '\n' => {
-                    if open_tags == 0 && found_letter {
+                    if open_tags != 0 {
+                        continue;
+                    }
+                    if found_letter {
                         self.stash = Some('\n');
                         break;
                     }
@@ -155,6 +161,7 @@ impl<'a> Iterator for Tokenizer<'a> {
 }
 
 fn parse_tag(word: &str) -> Token {
+    let word = word.trim_ascii();
     let word = &word[..word.len() - 1]; // remove "}" from the end.
     let mut word = &word[1..]; // remove "{" from the beginning.
     word = word.trim_ascii();
@@ -193,6 +200,7 @@ fn parse_tag_with_args(name: &str, args: &str) -> Tag {
             _ => Tag::Eff(TextEffect::Color(1)),
         },
         "say" | "print" => Tag::Say(parse_expr(args)),
+        "shuffle\n" => Tag::Shuffle(parse_list(args)),
         "drwt" | "printTile" => Tag::DrwT(unquote(args).to_string()),
         "drws" | "printSprite" => Tag::DrwS(unquote(args).to_string()),
         "drwi" | "printItem" => Tag::DrwI(unquote(args).to_string()),
@@ -227,6 +235,38 @@ fn parse_assign(name: &str, args: &str) -> Tag {
     let args = &args[1..];
     let expr = parse_expr(args);
     Tag::Set(name.to_string(), expr)
+}
+
+fn parse_list(raw: &str) -> Vec<Expr> {
+    let mut res = Vec::new();
+    for line in raw.lines() {
+        let line = line.trim_ascii();
+        if line.is_empty() {
+            continue;
+        }
+        let Some(line) = line.strip_prefix("- ") else {
+            continue;
+        };
+
+        // Remove quotes around the string.
+        let mut line = line;
+        if let Some(sub) = line.strip_prefix('"')
+            && let Some(sub) = sub.strip_suffix('"')
+        {
+            line = sub;
+        }
+
+        if let Some(sub) = line.strip_prefix('{')
+            && let Some(sub) = sub.strip_suffix('}')
+        {
+            res.push(parse_expr(sub));
+        } else {
+            // TODO(@orsinium): Recursively parse sub-tags inside the string.
+            let expr = SimpleExpr::Val(Val::S(line.to_string()));
+            res.push(Expr::SimpleExpr(expr));
+        };
+    }
+    res
 }
 
 fn parse_expr(args: &str) -> Expr {

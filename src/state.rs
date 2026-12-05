@@ -15,4 +15,5 @@ pub struct State {
     pub inventory: Inventory,
     pub vars: Vars,
     pub effect: TextEffect,
+    pub seed: u32,
 }
